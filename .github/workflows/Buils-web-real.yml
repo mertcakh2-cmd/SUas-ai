@@ -1,192 +1,111 @@
 
-name: "✦ SUas-ai | Complete Website Builder"
+name: "SUas-ai | Website Deploy"
 
 on:
   push:
     branches:
       - main
-    tags:
-      - "v*"
-
-  pull_request:
-    branches:
-      - main
-
   workflow_dispatch:
 
 permissions:
   contents: read
-  packages: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: suas-ai-pages
+  cancel-in-progress: false
 
 jobs:
-
-  # ==========================================
-  # 1. CHECK AND BUILD THE COMPLETE WEBSITE
-  # ==========================================
-
   build:
-    name: "🏗️ Build Complete Website"
+    name: "Build SUas-ai Website"
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - name: "✦ Checkout Repository"
-        uses: actions/checkout@v6
-
-      - name: "⚙️ Setup Node.js"
-        uses: actions/setup-node@v6
-        with:
-          node-version: 22
-          package-manager-cache: false
-
-      - name: "📦 Install Dependencies"
-        run: npm install
-
-      - name: "🔍 Validate Required Files"
-        shell: bash
-        run: |
-          set -e
-
-          files=(
-            package.json
-            server.js
-            Dockerfile
-            compose.yaml
-            .env.example
-            public/index.html
-            public/login.html
-            public/chat.html
-            public/auth.js
-            public/chat.js
-            public/style.css
-          )
-
-          for file in "${files[@]}"; do
-            if [ ! -f "$file" ]; then
-              echo "::error::Missing file: $file"
-              exit 1
-            fi
-
-            echo "✓ $file"
-          done
-
-      - name: "🧪 Check JavaScript Syntax"
-        run: |
-          node --check server.js
-          node --check public/auth.js
-          node --check public/chat.js
-
-      - name: "🔐 Prepare Temporary CI Environment"
-        run: |
-          cp .env.example .env
-          mkdir -p data
-          test -f data/users.json || echo "[]" > data/users.json
-
-      - name: "🐳 Validate Docker Compose"
-        run: docker compose config --quiet
-
-      # ======================================
-      # 2. PREPARE COMPLETE SOURCE ARTIFACT
-      # ======================================
-
-      - name: "📁 Package Complete Project"
-        shell: bash
+      - name: Prepare website
         run: |
           set -e
 
           mkdir -p dist
 
-          cp -a public dist/public
-          cp server.js package.json Dockerfile compose.yaml .env.example dist/
+          # Put website files directly at the Pages root.
+          cp -r public/. dist/
 
-          if [ -f package-lock.json ]; then
-            cp package-lock.json dist/
-          fi
+          # Fix GitHub Pages project-site paths.
+          python3 - <<'PY'
+          from pathlib import Path
 
-          if [ -f README.md ]; then
-            cp README.md dist/
-          fi
+          for file in Path("dist").glob("*.html"):
+              html = file.read_text(encoding="utf-8")
 
-          if [ -f SUas-ai.mdx ]; then
-            cp SUas-ai.mdx dist/
-          fi
+              html = html.replace(
+                  'href="/style.css"',
+                  'href="./style.css"'
+              )
+              html = html.replace(
+                  'src="/auth.js"',
+                  'src="./auth.js"'
+              )
+              html = html.replace(
+                  'src="/chat.js"',
+                  'src="./chat.js"'
+              )
+              html = html.replace(
+                  'src="/app.js" defer',
+                  ''
+              )
+              html = html.replace(
+                  'href="/login.html',
+                  'href="./login.html'
+              )
+              html = html.replace(
+                  'href="/chat.html',
+                  'href="./chat.html'
+              )
+              html = html.replace(
+                  'href="/"',
+                  'href="./index.html"'
+              )
 
-          if [ -f LICENSE ]; then
-            cp LICENSE dist/
-          fi
+              file.write_text(html, encoding="utf-8")
+              print("Fixed:", file)
 
-          mkdir -p dist/data
-          touch dist/data/.gitkeep
+          PY
 
-          mkdir -p dist/.github/workflows
-          cp .github/workflows/build-website.yml dist/.github/workflows/
+          # Verify the important files exist.
+          test -f dist/index.html
+          test -f dist/login.html
+          test -f dist/chat.html
+          test -f dist/style.css
+          test -f dist/auth.js
+          test -f dist/chat.js
 
-          echo "Complete SUas-ai source packaged."
+          echo "All website files are ready."
 
-      - name: "📦 Upload Complete Website"
-        uses: actions/upload-artifact@v4
+      - name: Upload website artifact
+        uses: actions/upload-pages-artifact@v3
         with:
-          name: SUas-ai-complete-website
-          path: dist/
-          include-hidden-files: true
-          retention-days: 30
+          path: dist
 
-      # ======================================
-      # 3. BUILD DOCKER WEBSITE
-      # ======================================
+  deploy:
+    name: "Deploy SUas-ai"
+    needs: build
+    runs-on: ubuntu-latest
 
-      - name: "⚙️ Setup Docker Buildx"
-        uses: docker/setup-buildx-action@v3
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
 
-      - name: "🔐 Login to GitHub Container Registry"
-        if: github.event_name != 'pull_request'
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
 
-      - name: "🏷️ Generate Docker Image Tags"
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ghcr.io/${{ github.repository }}
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=ref,event=branch
-            type=ref,event=tag
-            type=sha,prefix=sha-
-
-      - name: "🚀 Build and Publish SUas-ai"
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      # ======================================
-      # 4. BUILD REPORT
-      # ======================================
-
-      - name: "✨ Build Summary"
-        if: always()
+      - name: Deployment summary
         run: |
-          echo "# ✦ SUas-ai Build Report" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Repository: $GITHUB_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"
-          echo "Branch: $GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "## Project components" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Frontend pages" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Authentication" >> "$GITHUB_STEP_SUMMARY"
-          echo "- AI chat interface" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Express backend" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Docker configuration" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Project documentation" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Docker image: ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_STEP_SUMMARY"
+          echo "# SUas-ai Website" >> "$GITHUB_STEP_SUMMARY"
+          echo "Website successfully deployed." >> "$GITHUB_STEP_SUMMARY"
+          echo "${{ steps.deployment.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
