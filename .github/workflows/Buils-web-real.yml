@@ -1,5 +1,5 @@
 
-name: "✦ SUas-ai | Complete Website Build"
+name: "SUas-ai | Complete Website CI/CD"
 
 on:
   push:
@@ -7,9 +7,11 @@ on:
       - main
     tags:
       - "v*"
+
   pull_request:
     branches:
       - main
+
   workflow_dispatch:
 
 permissions:
@@ -22,109 +24,132 @@ concurrency:
 
 jobs:
   build:
-    name: "🏗️ Build Complete SUas-ai"
+    name: "Build Complete SUas-ai"
     runs-on: ubuntu-latest
 
     steps:
-      - name: "✦ Checkout Repository"
-        uses: actions/checkout@v4
+      # 1. Download repository
+      - name: Checkout repository
+        uses: actions/checkout@v6
 
-      - name: "⚙️ Setup Node.js"
-        uses: actions/setup-node@v4
+      # 2. Install Node.js without requiring package-lock.json
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: npm
+          package-manager-cache: false
 
-      - name: "📦 Install Dependencies"
+      # 3. Install project dependencies
+      - name: Install dependencies
         run: npm install
 
-      - name: "🔍 Validate Project Files"
+      # 4. Validate all important project files
+      - name: Validate project
+        shell: bash
         run: |
           set -e
 
-          required_files=(
-            "package.json"
-            "server.js"
-            "Dockerfile"
-            "compose.yaml"
-            ".env.example"
-            "public/index.html"
-            "public/login.html"
-            "public/chat.html"
-            "public/auth.js"
-            "public/chat.js"
-            "public/style.css"
+          files=(
+            package.json
+            server.js
+            Dockerfile
+            compose.yaml
+            .env.example
+            public/index.html
+            public/login.html
+            public/chat.html
+            public/auth.js
+            public/chat.js
+            public/style.css
           )
 
-          for file in "${required_files[@]}"; do
+          for file in "${files[@]}"; do
             if [ ! -f "$file" ]; then
-              echo "Missing required file: $file"
+              echo "::error::Missing file: $file"
               exit 1
             fi
             echo "✓ $file"
           done
 
-      - name: "🧪 Check Node.js Syntax"
+      # 5. Check JavaScript syntax
+      - name: Check JavaScript
         run: |
           node --check server.js
           node --check public/auth.js
           node --check public/chat.js
 
-      - name: "📁 Prepare Complete Website Artifact"
+      # 6. Check Docker configuration
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
+
+      # 7. Prepare complete source artifact
+      - name: Prepare website artifact
+        shell: bash
         run: |
           mkdir -p dist
 
           cp -r public dist/public
-          cp server.js dist/
-          cp package.json dist/
-          cp package-lock.json dist/ 2>/dev/null || true
-          cp Dockerfile dist/
-          cp compose.yaml dist/
-          cp .env.example dist/
-          cp SUas-ai.mdx dist/ 2>/dev/null || true
-          cp README.md dist/ 2>/dev/null || true
+          cp server.js package.json package-lock.json dist/
+          cp Dockerfile compose.yaml .env.example dist/
+
+          [ ! -f README.md ] || cp README.md dist/
+          [ ! -f SUas-ai.mdx ] || cp SUas-ai.mdx dist/
 
           mkdir -p dist/data
           touch dist/data/.gitkeep
 
-          echo "Complete SUas-ai project prepared."
+          mkdir -p dist/.github/workflows
+          cp .github/workflows/build-website.yml dist/.github/workflows/
 
-      - name: "📦 Upload Complete Project Artifact"
-        uses: actions/upload-artifact@v4
+          echo "Complete SUas-ai source artifact prepared."
+
+      # 8. Upload all project files
+      - name: Upload complete website
+        uses: actions/upload-artifact@v7
         with:
           name: SUas-ai-complete-website
-          path: |
-            .
-            !.git/
-            !node_modules/
-            !.env
-            !data/users.json
-          retention-days: 14
+          path: dist/
+          include-hidden-files: true
+          retention-days: 30
 
-      - name: "🐳 Setup Docker Buildx"
-        uses: docker/setup-buildx-action@v3
+      # 9. Setup Docker
+      - name: Setup QEMU
+        uses: docker/setup-qemu-action@v4
 
-      - name: "🔐 Login to GitHub Container Registry"
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # 10. Prepare lowercase image name
+      - name: Prepare image name
+        id: image
+        shell: bash
+        run: |
+          echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      # 11. Login to GitHub Container Registry
+      - name: Login to GHCR
         if: github.event_name != 'pull_request'
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: "🏷️ Generate Docker Metadata"
+      # 12. Generate image tags
+      - name: Generate Docker metadata
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
-          images: ghcr.io/${{ github.repository }}
+          images: ${{ steps.image.outputs.name }}
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=ref,event=branch
             type=ref,event=tag
             type=sha,prefix=sha-
 
-      - name: "🚀 Build Complete Docker Website"
-        uses: docker/build-push-action@v6
+      # 13. Build and publish complete application
+      - name: Build SUas-ai Docker website
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: Dockerfile
@@ -135,12 +160,20 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: "✨ Build Summary"
+      # 14. Build summary
+      - name: Build summary
         run: |
-          echo "## ✦ SUas-ai Build Successful" >> "$GITHUB_STEP_SUMMARY"
+          echo "# ✦ SUas-ai Build Successful" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Complete application checked" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Frontend files included" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Backend included" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Docker image built" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Project artifact uploaded" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Included" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Frontend pages and styles" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Authentication JavaScript" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Chat workspace JavaScript" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Express backend" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Docker configuration" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Project documentation" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Docker image" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          echo "${{ steps.image.outputs.name }}:latest" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
