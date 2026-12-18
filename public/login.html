@@ -1,0 +1,83 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0c10">
+  <title>Sign in — SUas-ai</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/auth.js" defer></script>
+</head>
+<body class="auth-page">
+
+  <a class="brand auth-brand" href="/">
+    <span class="brand-icon">S</span>
+    SUas<span class="brand-light">-ai</span>
+  </a>
+
+  <main class="auth-layout">
+    <section class="auth-decoration">
+      <div class="auth-decoration-inner">
+        <span class="section-tag">WELCOME TO SUAS-AI</span>
+        <h1>Your ideas<br>start <span class="gradient-text">here.</span></h1>
+        <p>One account. A whole world of possibilities.</p>
+        <div class="auth-decoration-orb"></div>
+      </div>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-box">
+        <div class="auth-tabs">
+          <button class="auth-tab active" id="loginTab">Sign in</button>
+          <button class="auth-tab" id="registerTab">Create account</button>
+        </div>
+
+        <div id="authHeading">
+          <h2>Welcome back.</h2>
+          <p>Sign in to continue to SUas-ai.</p>
+        </div>
+
+        <form id="authForm">
+          <div class="field" id="usernameField" hidden>
+            <label for="username">Username</label>
+            <input id="username" minlength="3" maxlength="24"
+              placeholder="Your username" autocomplete="username">
+          </div>
+
+          <div class="field" id="emailField">
+            <label for="email">Email address</label>
+            <input id="email" type="email" maxlength="254"
+              placeholder="you@example.com" autocomplete="email">
+          </div>
+
+          <div class="field" id="loginField">
+            <label for="login">Email or username</label>
+            <input id="login" maxlength="254"
+              placeholder="Enter your login" autocomplete="username">
+          </div>
+
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" type="password"
+              minlength="12" maxlength="128"
+              placeholder="At least 12 characters"
+              autocomplete="current-password">
+          </div>
+
+          <p class="auth-message" id="authMessage" role="status"></p>
+
+          <button class="btn auth-submit" id="submitButton" type="submit">
+            Sign in <span>→</span>
+          </button>
+        </form>
+
+        <p class="auth-bottom">
+          By continuing, you agree to use SUas-ai responsibly.
+        </p>
+      </div>
+    </section>
+  </main>
+
+</body>
+</html>
