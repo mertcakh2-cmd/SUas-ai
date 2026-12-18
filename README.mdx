@@ -1,0 +1,273 @@
+
+<p align="center">
+  <img src="https://img.shields.io/badge/SUas--ai-AI%20Workspace-9674ff?style=for-the-badge&logo=openai&logoColor=white" alt="SUas-ai" />
+  <img src="https://img.shields.io/badge/POWERED%20BY-QWEN-06b6d4?style=for-the-badge" alt="Powered by Qwen" />
+</p>
+
+<h1 align="center">✦ SUas-ai</h1>
+
+<h3 align="center">Think beyond limits. Create without friction.</h3>
+
+<p align="center">
+  A modern AI workspace built for creativity, productivity, exploration, and intelligent conversations.
+</p>
+
+<p align="center">
+  <a href="https://suas.ai">🌐 Website</a>
+  ·
+  <a href="https://github.com/mertcakh2-cmd/SUas-ai">⌘ GitHub</a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Node.js-22-339933?style=flat-square&logo=nodedotjs" alt="Node.js 22" />
+  <img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker" alt="Docker ready" />
+  <img src="https://img.shields.io/badge/AI-Qwen-8B5CF6?style=flat-square" alt="Qwen" />
+  <img src="https://img.shields.io/badge/Interface-Responsive-14B8A6?style=flat-square" alt="Responsive" />
+</p>
+
+---
+
+<p align="center">
+  <img src="https://capsule-render.vercel.app/api?type=rect&color=0:171329,50:493078,100:111827&height=150&section=header&text=Welcome%20to%20SUas-ai&fontSize=35&fontColor=ffffff&animation=fadeIn" width="100%" alt="SUas-ai banner" />
+</p>
+
+## ◈ Discover SUas-ai
+
+SUas-ai is a Qwen-powered AI application with a modern interface and an easy-to-use conversation workspace.
+
+Whether you are writing, programming, learning, brainstorming, or simply exploring ideas, SUas-ai gives you a place to interact with AI.
+
+> **One workspace. Endless possibilities.**
+
+## ✨ Features
+
+| Feature | Description |
+|:--|:--|
+| 🧠 Qwen AI | Connect to Qwen-compatible AI models. |
+| ⚡ Live streaming | Receive generated responses progressively. |
+| 💬 AI chat | Interactive conversations and prompt suggestions. |
+| 🎭 Animations | Typing indicators and thinking animations. |
+| 🔐 Authentication | Account registration and login. |
+| 📱 Responsive | Designed for desktop, tablet, and mobile. |
+| 🐳 Docker | Container-based deployment. |
+| 🛡️ Security | Password hashing and protected API endpoints. |
+
+## 🖥️ The workspace
+
+The SUas-ai experience is organized around a simple interface.
+
+```text
+┌──────────────────────────────────────────┐
+│  SUas-ai                         Profile │
+├───────────────┬──────────────────────────┤
+│               │                          │
+│  + New Chat   │       ✦ SUas-ai          │
+│               │                          │
+│  Conversations│    What can I help with? │
+│               │                          │
+│               │  [ Ask anything... ]     │
+│               │                          │
+├───────────────┴──────────────────────────┤
+│  Powered by Qwen              Send ↗     │
+└──────────────────────────────────────────┘
+```
+
+## ⚙️ Technology
+
+| Technology | Purpose |
+|:--|:--|
+| HTML5 | Website structure |
+| CSS3 | Visual design and animations |
+| JavaScript | Interactive frontend |
+| Node.js | Server runtime |
+| Express | Backend API |
+| Qwen | AI model provider |
+| Docker | Deployment |
+| GitHub Actions | Automated image builds |
+
+## 🚀 Installation
+
+### Requirements
+
+- Git
+- Docker
+- Docker Compose
+- Qwen API credentials
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/mertcakh2-cmd/SUas-ai.git
+cd SUas-ai
+```
+
+### 2. Configure environment variables
+
+```bash
+cp .env.example .env
+```
+
+Configure your `.env` file:
+
+```env
+PORT=3000
+NODE_ENV=production
+PUBLIC_ORIGIN=https://suas.ai
+
+SESSION_SECRET=your-long-random-secret
+
+QWEN_API_KEY=your-qwen-api-key
+QWEN_BASE_URL=https://dashscope-intl.aliyuncs.com/compatible-mode/v1
+QWEN_MODEL=qwen-plus
+```
+
+### 3. Start SUas-ai
+
+```bash
+docker compose up -d --build
+```
+
+### 4. Open the website
+
+```text
+http://localhost:3000
+```
+
+## 🐳 Docker
+
+Build:
+
+```bash
+docker build -t suas-ai:latest .
+```
+
+Run:
+
+```bash
+docker run -d \
+  --name suas-ai \
+  --restart unless-stopped \
+  -p 3000:3000 \
+  --env-file .env \
+  -v suas-data:/app/data \
+  suas-ai:latest
+```
+
+## 🔒 Security
+
+SUas-ai aims to keep its application and user accounts protected.
+
+- Passwords are hashed.
+- API credentials stay server-side.
+- Protected API endpoints require authentication.
+- Rate limits help reduce automated abuse.
+- Security headers are enabled.
+- Environment secrets should never be committed.
+
+**Production requirements:** Use a persistent session store, a transactional database, CSRF protection, HTTPS, and regular backups before making the service publicly available.
+
+## 📦 Project structure
+
+```text
+SUas-ai/
+├── .github/
+│   └── workflows/
+│       └── build-website.yml
+├── data/
+│   └── users.json
+├── public/
+│   ├── index.html
+│   ├── login.html
+│   ├── chat.html
+│   ├── auth.js
+│   ├── chat.js
+│   └── style.css
+├── .dockerignore
+├── .env.example
+├── .gitignore
+├── Dockerfile
+├── compose.yaml
+├── package.json
+├── server.js
+└── SUas-ai.mdx
+```
+
+## 🔄 Automated builds
+
+GitHub Actions builds the Docker image whenever changes are pushed to the main branch.
+
+Published image:
+
+```text
+ghcr.io/mertcakh2-cmd/suas-ai:latest
+```
+
+Pull the image:
+
+```bash
+docker pull ghcr.io/mertcakh2-cmd/suas-ai:latest
+```
+
+<details>
+<summary><strong>📋 Build workflow information</strong></summary>
+
+- Builds for AMD64 and ARM64.
+- Uses Docker Buildx.
+- Publishes to GitHub Container Registry.
+- Uses GitHub Actions build caching.
+- Supports manual workflow execution.
+- Builds pull requests without publishing images.
+
+</details>
+
+## ❓ Frequently asked questions
+
+<details>
+<summary><strong>Is SUas-ai powered by Qwen?</strong></summary>
+
+Yes. SUas-ai connects to a Qwen-compatible API. The configured model depends on your environment settings.
+
+</details>
+
+<details>
+<summary><strong>Can I self-host SUas-ai?</strong></summary>
+
+Yes. Docker Compose can be used to run your own instance.
+
+</details>
+
+<details>
+<summary><strong>Is SUas-ai an unrestricted AI?</strong></summary>
+
+SUas-ai is an application interface for Qwen. Its responses and safeguards depend on the configured model and provider.
+
+</details>
+
+<details>
+<summary><strong>Does it require a separate frontend server?</strong></summary>
+
+No. The Express application serves the website and its API from the same application.
+
+</details>
+
+---
+
+<p align="center">
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:493078,100:111827&height=120&section=footer" width="100%" alt="Purple footer decoration" />
+</p>
+
+<h2 align="center">✦ SUas-ai</h2>
+
+<p align="center">
+  <strong>Think beyond limits. Create without friction.</strong>
+</p>
+
+<p align="center">
+  <a href="https://suas.ai">suas.ai</a>
+  ·
+  <a href="https://github.com/mertcakh2-cmd/SUas-ai">GitHub</a>
+</p>
+
+<p align="center">
+  <sub>Built for curious minds.</sub>
+</p>
