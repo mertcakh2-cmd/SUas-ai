@@ -1,5 +1,5 @@
 
-name: "SUas-ai | Complete Website CI/CD"
+name: "✦ SUas-ai | Complete Website Builder"
 
 on:
   push:
@@ -18,33 +18,31 @@ permissions:
   contents: read
   packages: write
 
-concurrency:
-  group: suas-ai-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
+
+  # ==========================================
+  # 1. CHECK AND BUILD THE COMPLETE WEBSITE
+  # ==========================================
+
   build:
-    name: "Build Complete SUas-ai"
+    name: "🏗️ Build Complete Website"
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Download repository
-      - name: Checkout repository
+
+      - name: "✦ Checkout Repository"
         uses: actions/checkout@v6
 
-      # 2. Install Node.js without requiring package-lock.json
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      - name: "⚙️ Setup Node.js"
+        uses: actions/setup-node@v6
         with:
           node-version: 22
           package-manager-cache: false
 
-      # 3. Install project dependencies
-      - name: Install dependencies
+      - name: "📦 Install Dependencies"
         run: npm install
 
-      # 4. Validate all important project files
-      - name: Validate project
+      - name: "🔍 Validate Required Files"
         shell: bash
         run: |
           set -e
@@ -68,32 +66,54 @@ jobs:
               echo "::error::Missing file: $file"
               exit 1
             fi
+
             echo "✓ $file"
           done
 
-      # 5. Check JavaScript syntax
-      - name: Check JavaScript
+      - name: "🧪 Check JavaScript Syntax"
         run: |
           node --check server.js
           node --check public/auth.js
           node --check public/chat.js
 
-      # 6. Check Docker configuration
-      - name: Validate Docker Compose
+      - name: "🔐 Prepare Temporary CI Environment"
+        run: |
+          cp .env.example .env
+          mkdir -p data
+          test -f data/users.json || echo "[]" > data/users.json
+
+      - name: "🐳 Validate Docker Compose"
         run: docker compose config --quiet
 
-      # 7. Prepare complete source artifact
-      - name: Prepare website artifact
+      # ======================================
+      # 2. PREPARE COMPLETE SOURCE ARTIFACT
+      # ======================================
+
+      - name: "📁 Package Complete Project"
         shell: bash
         run: |
+          set -e
+
           mkdir -p dist
 
-          cp -r public dist/public
-          cp server.js package.json package-lock.json dist/
-          cp Dockerfile compose.yaml .env.example dist/
+          cp -a public dist/public
+          cp server.js package.json Dockerfile compose.yaml .env.example dist/
 
-          [ ! -f README.md ] || cp README.md dist/
-          [ ! -f SUas-ai.mdx ] || cp SUas-ai.mdx dist/
+          if [ -f package-lock.json ]; then
+            cp package-lock.json dist/
+          fi
+
+          if [ -f README.md ]; then
+            cp README.md dist/
+          fi
+
+          if [ -f SUas-ai.mdx ]; then
+            cp SUas-ai.mdx dist/
+          fi
+
+          if [ -f LICENSE ]; then
+            cp LICENSE dist/
+          fi
 
           mkdir -p dist/data
           touch dist/data/.gitkeep
@@ -101,55 +121,44 @@ jobs:
           mkdir -p dist/.github/workflows
           cp .github/workflows/build-website.yml dist/.github/workflows/
 
-          echo "Complete SUas-ai source artifact prepared."
+          echo "Complete SUas-ai source packaged."
 
-      # 8. Upload all project files
-      - name: Upload complete website
-        uses: actions/upload-artifact@v7
+      - name: "📦 Upload Complete Website"
+        uses: actions/upload-artifact@v4
         with:
           name: SUas-ai-complete-website
           path: dist/
           include-hidden-files: true
           retention-days: 30
 
-      # 9. Setup Docker
-      - name: Setup QEMU
-        uses: docker/setup-qemu-action@v4
+      # ======================================
+      # 3. BUILD DOCKER WEBSITE
+      # ======================================
 
-      - name: Setup Docker Buildx
-        uses: docker/setup-buildx-action@v4
+      - name: "⚙️ Setup Docker Buildx"
+        uses: docker/setup-buildx-action@v3
 
-      # 10. Prepare lowercase image name
-      - name: Prepare image name
-        id: image
-        shell: bash
-        run: |
-          echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
-
-      # 11. Login to GitHub Container Registry
-      - name: Login to GHCR
+      - name: "🔐 Login to GitHub Container Registry"
         if: github.event_name != 'pull_request'
-        uses: docker/login-action@v4
+        uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # 12. Generate image tags
-      - name: Generate Docker metadata
+      - name: "🏷️ Generate Docker Image Tags"
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@v5
         with:
-          images: ${{ steps.image.outputs.name }}
+          images: ghcr.io/${{ github.repository }}
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=ref,event=branch
             type=ref,event=tag
             type=sha,prefix=sha-
 
-      # 13. Build and publish complete application
-      - name: Build SUas-ai Docker website
-        uses: docker/build-push-action@v7
+      - name: "🚀 Build and Publish SUas-ai"
+        uses: docker/build-push-action@v6
         with:
           context: .
           file: Dockerfile
@@ -160,20 +169,24 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # 14. Build summary
-      - name: Build summary
+      # ======================================
+      # 4. BUILD REPORT
+      # ======================================
+
+      - name: "✨ Build Summary"
+        if: always()
         run: |
-          echo "# ✦ SUas-ai Build Successful" >> "$GITHUB_STEP_SUMMARY"
+          echo "# ✦ SUas-ai Build Report" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "### Included" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Frontend pages and styles" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Authentication JavaScript" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Chat workspace JavaScript" >> "$GITHUB_STEP_SUMMARY"
+          echo "Repository: $GITHUB_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"
+          echo "Branch: $GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Project components" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Frontend pages" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Authentication" >> "$GITHUB_STEP_SUMMARY"
+          echo "- AI chat interface" >> "$GITHUB_STEP_SUMMARY"
           echo "- Express backend" >> "$GITHUB_STEP_SUMMARY"
           echo "- Docker configuration" >> "$GITHUB_STEP_SUMMARY"
           echo "- Project documentation" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "### Docker image" >> "$GITHUB_STEP_SUMMARY"
-          echo '```text' >> "$GITHUB_STEP_SUMMARY"
-          echo "${{ steps.image.outputs.name }}:latest" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo "Docker image: ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_STEP_SUMMARY"
